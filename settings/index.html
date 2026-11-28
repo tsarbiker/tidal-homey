@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+    .tl-status { display: flex; align-items: center; gap: 10px; margin: 8px 0 18px; }
+    .tl-dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex: none; }
+    .tl-dot.on { background: #2ecc71; }
+    .tl-error { color: var(--homey-color-danger, #d33); margin-top: 10px; min-height: 1.2em; }
+    .tl-muted { color: var(--homey-text-color-light, #888); }
+  </style>
+</head>
+<body>
+  <header class="homey-header">
+    <h1 class="homey-title">TIDAL account</h1>
+    <p class="homey-subtitle">Log in so Homey can show your playlists, favorites and mixes, and search TIDAL. Music plays on your HEOS speakers with the TIDAL account signed in there.</p>
+  </header>
+
+  <div class="tl-status"><span class="tl-dot" id="dot"></span><span id="status">Checking…</span></div>
+  <button class="homey-button-primary-full" id="login">Log in to TIDAL</button>
+  <p class="tl-muted" id="waiting" style="display:none">The TIDAL login opened in your browser. Finish it there; you can switch to your email for the code and go back. This page updates by itself when you are logged in.</p>
+  <p class="tl-muted" id="popupHint" style="display:none">Browser did not open? <a href="#" id="popupLink">Log in here instead</a>.</p>
+  <button class="homey-button-secondary-full" id="logout" style="display:none">Log out</button>
+  <div class="tl-error" id="error"></div>
+
+  <script type="text/javascript">
+    function onHomeyReady(Homey) {
+      const $ = (id) => document.getElementById(id);
+
+      function show(s) {
+        $('dot').classList.toggle('on', !!s.connected);
+        if (s.connected) {
+          let text = `Logged in as ${s.username || 'TIDAL user'}`;
+          if (typeof s.playlists === 'number') text += ` · ${s.playlists} playlists`;
+          $('status').textContent = text;
+        } else {
+          $('status').textContent = 'Not logged in';
+        }
+        $('login').style.display = s.connected ? 'none' : '';
+        if (s.connected) waiting(false);
+        $('logout').style.display = s.connected ? '' : 'none';
+        $('error').textContent = s.error || '';
+      }
+
+      function refresh() {
+        Homey.api('GET', '/status', null, (err, s) => (err ? show({ connected: false, error: err.message }) : show(s)));
+      }
+
+      let loginUrl = null;
+      let poll = null;
+
+      function waiting(on) {
+        $('waiting').style.display = on ? '' : 'none';
+        $('popupHint').style.display = on ? '' : 'none';
+        clearInterval(poll);
+        // The login finishes in the browser; check now and then in case the live update is missed.
+        if (on) poll = setInterval(refresh, 4000);
+      }
+
+      $('login').addEventListener('click', () => {
+        $('error').textContent = '';
+        $('login').classList.add('is-loading');
+        Homey.api('POST', '/login', null, (err, res) => {
+          $('login').classList.remove('is-loading');
+          if (err) { $('error').textContent = err.message || String(err); return; }
+          loginUrl = res.url;
+          // A real browser tab survives switching to the email app for the TIDAL login code.
+          Homey.openURL(loginUrl);
+          waiting(true);
+        });
+      });
+
+      $('popupLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        if (loginUrl) Homey.popup(loginUrl);
+      });
+
+      $('logout').addEventListener('click', () => Homey.api('POST', '/logout', null, () => refresh()));
+
+      Homey.on('auth', (s) => (s.connected ? refresh() : show(s)));
+      refresh();
+      Homey.ready();
+    }
+  </script>
+</body>
+</html>

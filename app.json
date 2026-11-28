@@ -1,0 +1,330 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "be.tsarbiker.tidal",
+  "version": "0.1.0",
+  "compatibility": ">=12.1.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "TIDAL"
+  },
+  "description": {
+    "en": "Your music, wherever you are at home"
+  },
+  "category": [
+    "music"
+  ],
+  "tags": {
+    "en": [
+      "tidal",
+      "music",
+      "streaming",
+      "playlist",
+      "heos",
+      "marantz",
+      "denon"
+    ]
+  },
+  "brandColor": "#000000",
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Nicolas Remy"
+  },
+  "source": "https://github.com/tsarbiker/tidal-homey",
+  "bugs": {
+    "url": "https://github.com/tsarbiker/tidal-homey/issues"
+  },
+  "homepage": "https://github.com/tsarbiker/tidal-homey",
+  "api": {
+    "getStatus": {
+      "method": "GET",
+      "path": "/status"
+    },
+    "login": {
+      "method": "POST",
+      "path": "/login"
+    },
+    "logout": {
+      "method": "POST",
+      "path": "/logout"
+    }
+  },
+  "flow": {
+    "actions": [
+      {
+        "id": "select_speaker",
+        "title": {
+          "en": "Select speaker"
+        },
+        "titleFormatted": {
+          "en": "Play on [[speaker]]"
+        },
+        "hint": {
+          "en": "Points the TIDAL player at another HEOS speaker. Music that is already playing keeps playing on the previous speaker."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=player"
+          },
+          {
+            "type": "autocomplete",
+            "name": "speaker",
+            "placeholder": {
+              "en": "Speaker"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "name": {
+        "en": "TIDAL"
+      },
+      "class": "speaker",
+      "capabilities": [
+        "output_speaker",
+        "tidal_playlist",
+        "tidal_mix",
+        "tidal_album",
+        "tidal_queue",
+        "speaker_playing",
+        "speaker_prev",
+        "speaker_next",
+        "speaker_shuffle",
+        "speaker_repeat",
+        "speaker_track",
+        "speaker_artist",
+        "speaker_album",
+        "speaker_duration",
+        "speaker_position",
+        "volume_set",
+        "volume_up",
+        "volume_down",
+        "volume_mute"
+      ],
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/player/assets/images/small.png",
+        "large": "/drivers/player/assets/images/large.png",
+        "xlarge": "/drivers/player/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "id": "player"
+    }
+  ],
+  "widgets": {
+    "browser": {
+      "name": {
+        "en": "TIDAL"
+      },
+      "height": 640,
+      "transparent": true,
+      "settings": [
+        {
+          "id": "device",
+          "type": "autocomplete",
+          "title": {
+            "en": "TIDAL player"
+          }
+        },
+        {
+          "id": "size",
+          "type": "dropdown",
+          "title": {
+            "en": "Height"
+          },
+          "value": "large",
+          "values": [
+            {
+              "id": "medium",
+              "title": {
+                "en": "Medium"
+              }
+            },
+            {
+              "id": "large",
+              "title": {
+                "en": "Large"
+              }
+            },
+            {
+              "id": "xlarge",
+              "title": {
+                "en": "Extra large"
+              }
+            }
+          ]
+        }
+      ],
+      "api": {
+        "getPlayer": {
+          "method": "GET",
+          "path": "/player"
+        },
+        "getHome": {
+          "method": "GET",
+          "path": "/home"
+        },
+        "getCollection": {
+          "method": "GET",
+          "path": "/collection"
+        },
+        "getDetail": {
+          "method": "GET",
+          "path": "/detail"
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search"
+        },
+        "getQueue": {
+          "method": "GET",
+          "path": "/queue"
+        },
+        "play": {
+          "method": "POST",
+          "path": "/play"
+        },
+        "control": {
+          "method": "POST",
+          "path": "/control"
+        },
+        "like": {
+          "method": "POST",
+          "path": "/like"
+        }
+      },
+      "id": "browser"
+    }
+  },
+  "capabilities": {
+    "output_speaker": {
+      "type": "enum",
+      "title": {
+        "en": "Speaker"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capability_speaker.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "No speaker selected"
+          }
+        }
+      ]
+    },
+    "tidal_album": {
+      "type": "enum",
+      "title": {
+        "en": "Favorite albums"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capability_album.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Choose an album"
+          }
+        }
+      ]
+    },
+    "tidal_mix": {
+      "type": "enum",
+      "title": {
+        "en": "Mixes"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capability_mix.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Choose a mix"
+          }
+        }
+      ]
+    },
+    "tidal_playlist": {
+      "type": "enum",
+      "title": {
+        "en": "Playlists"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capability_playlist.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Choose a playlist"
+          }
+        }
+      ]
+    },
+    "tidal_queue": {
+      "type": "enum",
+      "title": {
+        "en": "Up next"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capability_playlist.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Queue"
+          }
+        }
+      ]
+    }
+  },
+  "discovery": {
+    "heos": {
+      "type": "mdns-sd",
+      "mdns-sd": {
+        "name": "heos-audio",
+        "protocol": "tcp"
+      },
+      "id": "{{txt.did}}"
+    }
+  }
+}

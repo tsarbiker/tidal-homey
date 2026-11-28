@@ -1,0 +1,4 @@
+*.md
+.git
+scripts
+__pycache__

@@ -1,0 +1,91 @@
+'use strict';
+
+const Homey = require('homey');
+const { TidalApi } = require('./lib/TidalApi');
+const { Speakers } = require('./lib/Speakers');
+const { Library } = require('./lib/Library');
+const { Catalog } = require('./lib/Catalog');
+
+const AUTH_KEY = 'tidal_auth';
+
+class TidalApp extends Homey.App {
+
+  async onInit() {
+    this.speakers = new Speakers(this.homey);
+    this.tidal = new TidalApi({
+      clientId: Homey.env.TIDAL_CLIENT_ID,
+      clientSecret: Homey.env.TIDAL_CLIENT_SECRET,
+      store: {
+        get: () => this.homey.settings.get(AUTH_KEY) || null,
+        set: (auth) => this.homey.settings.set(AUTH_KEY, auth),
+      },
+      log: (...a) => this.log(...a),
+    });
+    this.catalog = new Catalog({ tidal: this.tidal, log: (...a) => this.log(...a) });
+    this.library = new Library({
+      tidal: this.tidal, catalog: this.catalog, homey: this.homey, log: (...a) => this.log(...a),
+    });
+    this.homey.dashboards.getWidget('browser')
+      .registerSettingAutocompleteListener('device', async (query) => {
+        const q = String(query || '').toLowerCase();
+        return this.homey.drivers.getDriver('player').getDevices()
+          .map((d) => ({ name: d.getName(), id: d.getData().id }))
+          .filter((d) => d.name.toLowerCase().includes(q));
+      });
+    this.library.refresh().catch(() => {});
+    this.log(`TIDAL app started (${this.tidal.connected ? `logged in as ${this.tidal.auth.username}` : 'not logged in'})`);
+  }
+
+  /** Status for the settings page. */
+  async getStatus() {
+    if (!this.tidal.connected) return { connected: false };
+    const { username, country } = this.tidal.auth;
+    let playlists = null;
+    try {
+      const { data } = await this.tidal.getAll('/userCollectionPlaylists/me/relationships/items', {}, 1000);
+      playlists = data.length;
+    } catch (err) {
+      return { connected: true, username, country, error: err.message };
+    }
+    return {
+      connected: true, username, country, playlists,
+    };
+  }
+
+  /** Start the TIDAL login; resolves with the URL the settings page opens in a popup. */
+  async startLogin() {
+    const { url, verifier } = this.tidal.createLogin();
+    const callback = await this.homey.cloud.createOAuth2Callback(url);
+    return new Promise((resolve, reject) => {
+      const timer = this.homey.setTimeout(() => reject(new Error('Could not start the TIDAL login. Try again.')), 30000);
+      this._loginCallback = callback; // keep the login session alive while the user logs in elsewhere
+      callback
+        .on('url', (popupUrl) => {
+          this.homey.clearTimeout(timer);
+          resolve(popupUrl);
+        })
+        .on('code', async (code) => {
+          try {
+            if (code instanceof Error) throw code;
+            const auth = await this.tidal.finishLogin(code, verifier);
+            this.log(`Logged in to TIDAL as ${auth.username} (${auth.country})`);
+            this.homey.api.realtime('auth', { connected: true, username: auth.username });
+            this.catalog.clearCache();
+            this.library.refresh().catch(() => {});
+          } catch (err) {
+            this.error('TIDAL login failed:', err.message);
+            this.homey.api.realtime('auth', { connected: false, error: err.message });
+          }
+        });
+    });
+  }
+
+  async logout() {
+    this.tidal.logout();
+    this.library.refresh().catch(() => {});
+    this.homey.api.realtime('auth', { connected: false });
+  }
+
+}
+
+module.exports = TidalApp;

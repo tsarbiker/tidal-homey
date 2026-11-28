@@ -1,0 +1,11 @@
+{
+  "type": "enum",
+  "title": { "en": "Speaker" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "icon": "/assets/capability_speaker.svg",
+  "values": [
+    { "id": "none", "title": { "en": "No speaker selected" } }
+  ]
+}

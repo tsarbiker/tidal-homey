@@ -1,0 +1,58 @@
+{
+  "id": "be.tsarbiker.tidal",
+  "version": "0.1.0",
+  "compatibility": ">=12.1.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "TIDAL"
+  },
+  "description": {
+    "en": "Your music, wherever you are at home"
+  },
+  "category": [
+    "music"
+  ],
+  "tags": {
+    "en": [
+      "tidal",
+      "music",
+      "streaming",
+      "playlist",
+      "heos",
+      "marantz",
+      "denon"
+    ]
+  },
+  "brandColor": "#000000",
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Nicolas Remy"
+  },
+  "source": "https://github.com/tsarbiker/tidal-homey",
+  "bugs": {
+    "url": "https://github.com/tsarbiker/tidal-homey/issues"
+  },
+  "homepage": "https://github.com/tsarbiker/tidal-homey",
+  "api": {
+    "getStatus": {
+      "method": "GET",
+      "path": "/status"
+    },
+    "login": {
+      "method": "POST",
+      "path": "/login"
+    },
+    "logout": {
+      "method": "POST",
+      "path": "/logout"
+    }
+  }
+}

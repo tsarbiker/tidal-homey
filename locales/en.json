@@ -1,0 +1,15 @@
+{
+  "player": {
+    "no_speaker": "No speaker selected",
+    "no_speaker_hint": "Choose a speaker in the Speaker picker",
+    "connecting": "Connecting to the speaker…",
+    "offline": "No connection to the speaker",
+    "speaker_not_found": "That speaker is not on the network right now.",
+    "choose_tidal_playlist": "Choose a playlist",
+    "choose_tidal_mix": "Choose a mix",
+    "choose_tidal_album": "Choose an album",
+    "queue_empty": "Queue",
+    "not_tidal": "This song is not from TIDAL.",
+    "no_seek": "HEOS does not support jumping within a song."
+  }
+}

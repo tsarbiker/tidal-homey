@@ -1,0 +1,11 @@
+{
+  "type": "enum",
+  "title": { "en": "Playlists" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "icon": "/assets/capability_playlist.svg",
+  "values": [
+    { "id": "none", "title": { "en": "Choose a playlist" } }
+  ]
+}

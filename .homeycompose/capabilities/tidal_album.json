@@ -1,0 +1,11 @@
+{
+  "type": "enum",
+  "title": { "en": "Favorite albums" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "icon": "/assets/capability_album.svg",
+  "values": [
+    { "id": "none", "title": { "en": "Choose an album" } }
+  ]
+}

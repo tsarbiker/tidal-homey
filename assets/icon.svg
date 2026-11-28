@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960">
+  <!-- TIDAL mark: three diamonds in a row, touching at the tips, with a fourth below the middle one -->
+  <g fill="#000">
+    <path d="M36 332 L184 184 L332 332 L184 480 Z"/>
+    <path d="M332 332 L480 184 L628 332 L480 480 Z"/>
+    <path d="M628 332 L776 184 L924 332 L776 480 Z"/>
+    <path d="M332 628 L480 480 L628 628 L480 776 Z"/>
+  </g>
+</svg>

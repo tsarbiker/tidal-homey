@@ -1,0 +1,30 @@
+{
+  "name": { "en": "TIDAL" },
+  "height": 640,
+  "transparent": true,
+  "settings": [
+    { "id": "device", "type": "autocomplete", "title": { "en": "TIDAL player" } },
+    {
+      "id": "size",
+      "type": "dropdown",
+      "title": { "en": "Height" },
+      "value": "large",
+      "values": [
+        { "id": "medium", "title": { "en": "Medium" } },
+        { "id": "large", "title": { "en": "Large" } },
+        { "id": "xlarge", "title": { "en": "Extra large" } }
+      ]
+    }
+  ],
+  "api": {
+    "getPlayer": { "method": "GET", "path": "/player" },
+    "getHome": { "method": "GET", "path": "/home" },
+    "getCollection": { "method": "GET", "path": "/collection" },
+    "getDetail": { "method": "GET", "path": "/detail" },
+    "search": { "method": "GET", "path": "/search" },
+    "getQueue": { "method": "GET", "path": "/queue" },
+    "play": { "method": "POST", "path": "/play" },
+    "control": { "method": "POST", "path": "/control" },
+    "like": { "method": "POST", "path": "/like" }
+  }
+}

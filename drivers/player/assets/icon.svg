@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960">
+  <!-- TIDAL player: the TIDAL mark as a line drawing -->
+  <g fill="none" stroke="#000" stroke-width="30" stroke-linejoin="round">
+    <path d="M58 332 L184 206 L310 332 L184 458 Z"/>
+    <path d="M354 332 L480 206 L606 332 L480 458 Z"/>
+    <path d="M650 332 L776 206 L902 332 L776 458 Z"/>
+    <path d="M354 628 L480 502 L606 628 L480 754 Z"/>
+  </g>
+</svg>

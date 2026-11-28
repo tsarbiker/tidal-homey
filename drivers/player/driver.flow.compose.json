@@ -1,0 +1,13 @@
+{
+  "actions": [
+    {
+      "id": "select_speaker",
+      "title": { "en": "Select speaker" },
+      "titleFormatted": { "en": "Play on [[speaker]]" },
+      "hint": { "en": "Points the TIDAL player at another HEOS speaker. Music that is already playing keeps playing on the previous speaker." },
+      "args": [
+        { "type": "autocomplete", "name": "speaker", "placeholder": { "en": "Speaker" } }
+      ]
+    }
+  ]
+}
