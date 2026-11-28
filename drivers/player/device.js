@@ -108,9 +108,53 @@ class PlayerDevice extends Homey.Device {
 
   /** Play a TIDAL playlist, mix or album on the selected speaker. */
   async playItem(kind, id, mode = 'replace', { index = 0, albumId = null } = {}) {
-    if (!this.heos || !this.heos.online) throw new Error(this.homey.__('player.offline'));
+    if (!this.heos) throw new Error(this.homey.__('player.offline'));
+    await this.heos.waitOnline().catch(() => { throw new Error(this.homey.__('player.offline')); });
     this.log(`Playing ${kind} ${id} (${mode}${index ? `, from track ${index + 1}` : ''})`);
     await this.library.play(this.heos, kind, id, { mode, index, albumId });
+  }
+
+  // ---------------------------------------------------------------- Flow cards
+
+  /** Play a Flow autocomplete item ({ kind, id, albumId }) on the chosen speaker (or the selected one). */
+  async playFromFlow(item, speaker, mode = 'replace') {
+    if (!item || !item.id) throw new Error(this.homey.__('player.choose_item'));
+    if (speaker && speaker.id && speaker.id !== 'selected' && speaker.id !== this.selectedId) {
+      await this.selectSpeaker(speaker.id);
+      await this._waitOnline();
+    }
+    await this.playItem(item.kind, item.id, mode || 'replace', { albumId: item.albumId || null });
+  }
+
+  async _waitOnline(timeoutMs = 8000) {
+    const start = Date.now();
+    while (!(this.heos && this.heos.online)) {
+      if (Date.now() - start > timeoutMs) throw new Error(this.homey.__('player.offline'));
+      await new Promise((r) => this.homey.setTimeout(r, 200));
+    }
+  }
+
+  /** TIDAL track id of the song playing now, or an error when it is not a TIDAL song. */
+  currentTrackId() {
+    const m = this._media || {};
+    if (String(m.sid) !== '10' || !m.mid) throw new Error(this.homey.__('player.not_tidal'));
+    return String(m.mid);
+  }
+
+  async setCurrentLiked(liked) {
+    const id = this.currentTrackId();
+    if (liked) await this.homey.app.catalog.likeTrack(id);
+    else await this.homey.app.catalog.unlikeTrack(id);
+    this._pushWidget();
+  }
+
+  async isCurrentLiked() {
+    const id = this.currentTrackId();
+    return (await this.homey.app.catalog.likedIds()).has(id);
+  }
+
+  async addCurrentToPlaylist(playlistId) {
+    await this.homey.app.catalog.addToPlaylist(playlistId, this.currentTrackId());
   }
 
   get selectedId() {
@@ -186,8 +230,8 @@ class PlayerDevice extends Homey.Device {
   }
 
   async player(command, params) {
-    if (!this.heos || !this.heos.online) throw new Error(this.homey.__('player.offline'));
-    return this.heos.player(command, params);
+    if (!this.heos) throw new Error(this.homey.__('player.offline'));
+    return this.heos.player(command, params); // waits for a reconnect and retries once
   }
 
   _set(cap, value) {
@@ -351,6 +395,12 @@ class PlayerDevice extends Homey.Device {
     this._set('speaker_track', payload.song || payload.station || '');
     this._set('speaker_artist', payload.artist || '');
     this._set('speaker_album', payload.album || '');
+    if (String(payload.sid) === '10' && payload.mid && String(payload.mid) !== this._lastTidalMid) {
+      this._lastTidalMid = String(payload.mid);
+      this.homey.flow.getDeviceTriggerCard('tidal_song_started')
+        .trigger(this, { track: payload.song || '', artist: payload.artist || '', album: payload.album || '' })
+        .catch(this.error);
+    }
     if (Number(payload.qid) !== this._lastQid) {
       this._lastQid = Number(payload.qid);
       this._refreshQueue().catch(() => {});

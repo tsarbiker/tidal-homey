@@ -9,7 +9,12 @@
     "choose_tidal_mix": "Choose a mix",
     "choose_tidal_album": "Choose an album",
     "queue_empty": "Queue",
-    "not_tidal": "This song is not from TIDAL.",
-    "no_seek": "HEOS does not support jumping within a song."
+    "not_tidal": "The song that is playing now is not from TIDAL.",
+    "no_seek": "HEOS does not support jumping within a song.",
+    "login_first": "Log in to TIDAL in the app settings first.",
+    "nothing_found": "Nothing found on TIDAL for \"__query__\".",
+    "choose_item": "Choose something to play in the Flow card.",
+    "selected_speaker": "Selected speaker",
+    "selected_speaker_hint": "The speaker chosen on the TIDAL device"
   }
 }

@@ -71,6 +71,7 @@
   .item .s { font-size: 12px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .d { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .item.current .t, .item.current .num { color: var(--accent); }
+  .item.unavailable { opacity: .35; }
   .badge { display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 3px; background: var(--muted); color: #000; margin-right: 5px; vertical-align: 1px; }
 
   /* chips */
@@ -301,12 +302,14 @@ function card(item) {
 function listItem(item, { index, context, number } = {}) {
   const isTrack = item.kind === 'track';
   const current = isTrack && player && player.trackId === String(item.id);
+  const unavailable = isTrack && item.streamable === false;
   const onclick = () => {
+    if (unavailable) return toast('This song is not available on TIDAL');
     if (!isTrack) return openDetail(item);
     if (context) return play(context.kind, context.id, { index });
     return play('track', item.id, { albumId: item.albumId });
   };
-  return h('button', { class: `item ${item.kind}${current ? ' current' : ''}`, onclick }, [
+  return h('button', { class: `item ${item.kind}${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}`, onclick }, [
     number !== undefined ? h('div', { class: 'num' }, number) : h('div', { class: 'art', style: bg(item.image) }),
     h('div', { class: 'meta' }, [
       h('div', { class: 't' }, item.title),
@@ -706,8 +709,19 @@ function onHomeyReady(Homey) {
   Homey.on('queue', (q) => { if (tab === 'queue' && !stack.length && (!deviceId || q.id === deviceId)) drawQueue(q); });
   refreshPlayer();
   route();
+  // Re-layout when the widget gets wider or narrower. Not on height changes and never while typing:
+  // the on-screen keyboard resizes the page, and redrawing would replace the input and close it.
   let resizeTimer = null;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(route, 200); });
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+      if (typing || Math.abs(window.innerWidth - lastWidth) < 20) return;
+      lastWidth = window.innerWidth;
+      route();
+    }, 250);
+  });
   setInterval(tickProgress, 1000);
   setInterval(refreshPlayer, 30000);
 }

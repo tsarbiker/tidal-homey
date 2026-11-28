@@ -5,6 +5,7 @@ const { TidalApi } = require('./lib/TidalApi');
 const { Speakers } = require('./lib/Speakers');
 const { Library } = require('./lib/Library');
 const { Catalog } = require('./lib/Catalog');
+const { Releases } = require('./lib/Releases');
 
 const AUTH_KEY = 'tidal_auth';
 
@@ -33,7 +34,30 @@ class TidalApp extends Homey.App {
           .filter((d) => d.name.toLowerCase().includes(q));
       });
     this.library.refresh().catch(() => {});
+    this.releases = new Releases({
+      homey: this.homey,
+      catalog: this.catalog,
+      tidal: this.tidal,
+      log: (...a) => this.log(...a),
+      onRelease: (release) => this._announceRelease(release),
+    });
     this.log(`TIDAL app started (${this.tidal.connected ? `logged in as ${this.tidal.auth.username}` : 'not logged in'})`);
+  }
+
+  /** Fire "A favorite artist released something new" on every TIDAL player device. */
+  async _announceRelease(release) {
+    this.log(`New release: ${release.artist} – ${release.title} (${release.type})`);
+    let cover = null;
+    if (release.image) {
+      cover = await this.homey.images.createImage();
+      cover.setUrl(release.image);
+    }
+    const card = this.homey.flow.getDeviceTriggerCard('new_release');
+    for (const device of this.homey.drivers.getDriver('player').getDevices()) {
+      await card.trigger(device, {
+        artist: release.artist, title: release.title, type: release.type, cover,
+      }).catch(this.error);
+    }
   }
 
   /** Status for the settings page. */
