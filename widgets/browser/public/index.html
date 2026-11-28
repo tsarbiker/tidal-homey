@@ -23,8 +23,30 @@
   .tab svg { width: 20px; height: 20px; }
 
   /* content */
-  #view { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; scrollbar-width: none; }
-  #view::-webkit-scrollbar { display: none; }
+  /* Nothing scrolls: every view is laid out to fit and paged with buttons (dashboards eat swipes). */
+  #view { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .fill { flex: 1; min-height: 0; overflow: hidden; }
+  .grid { display: grid; gap: 12px 10px; padding: 4px 14px 0; align-content: start; }
+  .grid .card { width: auto; min-width: 0; }
+  .grid .card .art { width: 100%; height: auto; aspect-ratio: 1; }
+  .pager { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 0 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pager button { width: 40px; height: 34px; border-radius: 10px; background: var(--raised); color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .pager button:disabled { opacity: .3; }
+  .pager svg { width: 20px; height: 20px; }
+  .head { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 14px 8px; }
+  .head .back { position: static; padding: 0; background: none; width: 34px; height: 34px; border-radius: 50%; background: var(--raised); justify-content: center; }
+  .head .art { flex: none; width: 76px; height: 76px; border-radius: 8px; background: var(--raised) center/cover no-repeat; }
+  .head.artist .art { border-radius: 50%; }
+  .head .meta { flex: 1; min-width: 0; }
+  .head h1 { margin: 0; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .head .s { margin-top: 3px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head .actions { margin: 8px 0 0; justify-content: flex-start; gap: 8px; }
+  .head .btn { padding: 7px 14px; font-size: 13px; }
+  .sub { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 6px; }
+  .sub h2 { margin: 0; font-size: 15px; }
+  .sub button { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .chips { flex: none; flex-wrap: wrap; overflow: visible; }
+  .field { flex: none; }
   .section { margin: 14px 0 4px; }
   .section h2 { margin: 0 14px 8px; font-size: 17px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
   .section h2 button { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -92,8 +114,8 @@
   .sheet.open { transform: none; }
   .sheet .top { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; }
   .sheet .top .lbl { font-size: 12px; color: var(--muted); text-align: center; }
-  .np { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 6px 22px 16px; }
-  .np .art { width: min(78%, 320px); aspect-ratio: 1; border-radius: 10px; background: var(--raised) center/cover no-repeat; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+  .np { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 22px 12px; }
+  .np .art { flex: 1 1 auto; min-height: 80px; max-height: 320px; max-width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--raised) center/cover no-repeat; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
   .np .titles { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 18px; }
   .np .titles > div { flex: 1; min-width: 0; }
   .np h1 { margin: 0; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -263,26 +285,20 @@ async function control(action, value) {
 
 // ------------------------------------------------------------------ building blocks
 
+const ROW_H = 60; // list row height incl. gap
+const pages = {}; // page index per view key
+
 function card(item) {
-  const open = () => openDetail(item);
   const quick = h('button', { class: 'quick', 'aria-label': 'Play', html: svg('play'), onclick: (e) => { e.stopPropagation(); play(item.kind, item.id); } });
-  return h('button', { class: `card ${item.kind}`, onclick: open }, [
+  return h('button', { class: `card ${item.kind}`, onclick: () => openDetail(item) }, [
     h('div', { class: 'art', style: bg(item.image) }, item.kind !== 'track' ? quick : null),
     h('div', { class: 't' }, item.title),
     h('div', { class: 's' }, item.subtitle || ''),
   ]);
 }
 
-function row(title, items, more) {
-  if (!items || !items.length) return null;
-  return h('div', { class: 'section' }, [
-    h('h2', {}, [title, more ? h('button', { onclick: more }, 'View all') : null]),
-    h('div', { class: 'row' }, items.map(card)),
-  ]);
-}
-
-/** A list row; tracks play (from their position in `list` when given), other items open their page. */
-function listItem(item, { index, list, context, number } = {}) {
+/** A list row; tracks play (from their position in `context` when given), other items open their page. */
+function listItem(item, { index, context, number } = {}) {
   const isTrack = item.kind === 'track';
   const current = isTrack && player && player.trackId === String(item.id);
   const onclick = () => {
@@ -304,8 +320,66 @@ function spinner() { return h('div', { class: 'spinner' }); }
 function errorBox(err) { return h('div', { class: 'error' }, err.message || String(err)); }
 
 function setView(...nodes) {
-  const v = $('view');
-  v.replaceChildren(...nodes.filter(Boolean));
+  $('view').replaceChildren(...nodes.filter(Boolean));
+}
+
+/**
+ * Fill `box` (which must already be in the page, with its final height) with one page of `items`.
+ * mode 'list' shows rows, mode 'grid' shows covers; the number per page follows from the free space.
+ */
+function paged(box, key, items, mode, render) {
+  const pager = h('div', { class: 'pager' });
+  const body = h('div', { class: mode === 'grid' ? 'grid' : 'list' });
+  box.replaceChildren(body, pager);
+  const avail = Math.max(60, box.clientHeight - 52); // minus the pager
+  let per;
+  if (mode === 'grid') {
+    const width = box.clientWidth - 28;
+    // Measure one real card to learn the height of its text under the cover.
+    body.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+    body.replaceChildren(render(items[0], 0));
+    const r = body.firstChild.getBoundingClientRect();
+    const textH = Math.max(30, r.height - r.width);
+    // Show as many covers as fit while keeping them at least ~85 px wide (3 across on a phone).
+    let best = null;
+    for (let cols = 2; cols <= 6; cols++) {
+      const cardW = (width - (cols - 1) * 10) / cols;
+      if (cardW < 85 && cols > 2) break;
+      const cardH = cardW + textH;
+      const rows = Math.floor((avail + 12) / (cardH + 12));
+      if (rows < 1) continue;
+      const count = cols * rows;
+      const fill = (rows * (cardH + 12) - 12) / avail;
+      if (!best || count > best.count || (count === best.count && fill > best.fill)) best = { cols, rows, count, fill };
+    }
+    best = best || { cols: 3, rows: 1 };
+    body.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`;
+    per = best.cols * best.rows;
+  } else {
+    body.replaceChildren(render(items[0], 0));
+    const rowH = body.firstChild.getBoundingClientRect().height || ROW_H;
+    per = Math.max(1, Math.floor((avail - 4) / (rowH + 1)));
+  }
+  const total = Math.max(1, Math.ceil(items.length / per));
+  pages[key] = Math.min(pages[key] || 0, total - 1);
+  const draw = () => {
+    const p = pages[key];
+    body.replaceChildren(...items.slice(p * per, p * per + per).map((it, i) => render(it, p * per + i)));
+    pager.replaceChildren(
+      h('button', { html: svg('back'), disabled: p === 0, 'aria-label': 'Previous page', onclick: () => { pages[key] -= 1; draw(); } }),
+      h('span', {}, `${p + 1} / ${total}`),
+      h('button', { html: svg('back'), style: 'transform:scaleX(-1)', disabled: p >= total - 1, 'aria-label': 'Next page', onclick: () => { pages[key] += 1; draw(); } }),
+    );
+    pager.style.visibility = total > 1 ? 'visible' : 'hidden';
+  };
+  draw();
+  return { goTo: (i) => { pages[key] = Math.floor(i / per); draw(); } };
+}
+
+function chips(list, active, onPick) {
+  return h('div', { class: 'chips' }, list.map(([id, label]) => h('button', {
+    class: `chip${active === id ? ' active' : ''}`, onclick: () => onPick(id),
+  }, label)));
 }
 
 // ------------------------------------------------------------------ tabs
@@ -322,7 +396,6 @@ function renderTabs() {
 }
 
 function route() {
-  $('view').scrollTop = 0;
   if (stack.length) return renderDetail(stack[stack.length - 1]);
   if (tab === 'home') return renderHome();
   if (tab === 'search') return renderSearch();
@@ -331,23 +404,28 @@ function route() {
   return null;
 }
 
+const HOME_SECTIONS = [['mixes', 'Mixes'], ['playlists', 'Playlists'], ['albums', 'Albums'], ['artists', 'Artists']];
+let homeSection = 'mixes';
+let homeData = null;
+
 async function renderHome() {
-  setView(spinner());
+  const box = h('div', { class: 'fill' }, spinner());
+  setView(chips(HOME_SECTIONS, homeSection, (id) => { homeSection = id; renderHome(); }), box);
   try {
-    const d = await api('GET', '/home');
+    homeData = homeData || await api('GET', '/home');
+    api('GET', '/home').then((d) => { homeData = d; }).catch(() => {}); // refresh quietly for next time
     if (tab !== 'home' || stack.length) return;
-    const all = (type) => () => { tab = 'collection'; collectionType = type; renderTabs(); route(); };
-    setView(
-      row('Mixes for you', d.mixes, all('mixes')),
-      row('Your playlists', d.playlists, all('playlists')),
-      row('Favorite albums', d.albums, all('albums')),
-      row('Favorite artists', d.artists, all('artists')),
-      !d.mixes.length && !d.playlists.length && !d.albums.length ? h('div', { class: 'empty' }, 'Your TIDAL collection is empty.') : null,
-    );
+    const items = homeData[homeSection] || [];
+    if (!items.length) { box.replaceChildren(h('div', { class: 'empty' }, 'Nothing here yet.')); return; }
+    paged(box, `home:${homeSection}`, items, 'grid', (it) => card(it));
   } catch (err) {
-    setView(errorBox(err));
+    box.replaceChildren(errorBox(err));
   }
 }
+
+const SEARCH_SECTIONS = [['top', 'Top'], ['tracks', 'Tracks'], ['artists', 'Artists'], ['albums', 'Albums'], ['playlists', 'Playlists']];
+let searchSection = 'top';
+let searchResult = null;
 
 function renderSearch() {
   const input = h('input', {
@@ -358,43 +436,48 @@ function renderSearch() {
       searchTimer = setTimeout(runSearch, 450);
     },
   });
-  const results = h('div', { id: 'results' });
-  setView(h('label', { class: 'field' }, [h('span', { html: svg('search') }), input]), results);
-  if (searchQuery) runSearch();
+  const sections = h('div', { id: 'searchChips' });
+  const results = h('div', { class: 'fill', id: 'results' });
+  setView(h('label', { class: 'field' }, [h('span', { html: svg('search') }), input]), sections, results);
+  if (searchQuery && searchResult && searchResult.query === searchQuery.trim()) drawSearch();
+  else if (searchQuery) runSearch();
   else results.append(h('div', { class: 'empty' }, 'Search all of TIDAL'));
-  setTimeout(() => input.focus(), 50);
 }
 
 async function runSearch() {
   const results = $('results');
   if (!results) return;
   const q = searchQuery.trim();
-  if (!q) { results.replaceChildren(h('div', { class: 'empty' }, 'Search all of TIDAL')); return; }
+  if (!q) { results.replaceChildren(h('div', { class: 'empty' }, 'Search all of TIDAL')); $('searchChips').replaceChildren(); return; }
   results.replaceChildren(spinner());
   try {
     const r = await api('GET', `/search?q=${encodeURIComponent(q)}`);
     if (q !== searchQuery.trim() || !$('results')) return;
-    const nodes = [];
-    if (r.top && r.top.length) nodes.push(h('div', { class: 'section' }, [h('h2', {}, 'Top results'), h('div', { class: 'list' }, r.top.map((i) => listItem(i)))]));
-    if (r.tracks && r.tracks.length) nodes.push(h('div', { class: 'section' }, [h('h2', {}, 'Tracks'), h('div', { class: 'list' }, r.tracks.slice(0, 10).map((i) => listItem(i)))]));
-    nodes.push(row('Artists', r.artists), row('Albums', r.albums), row('Playlists', r.playlists));
-    results.replaceChildren(...nodes.filter(Boolean));
-    if (!results.children.length) results.append(h('div', { class: 'empty' }, `Nothing found for “${q}”`));
+    searchResult = r;
+    Object.keys(pages).filter((k) => k.startsWith('search:')).forEach((k) => delete pages[k]);
+    drawSearch();
   } catch (err) {
     results.replaceChildren(errorBox(err));
   }
 }
 
+function drawSearch() {
+  const r = searchResult;
+  const available = SEARCH_SECTIONS.filter(([id]) => r[id] && r[id].length);
+  if (!available.length) { $('results').replaceChildren(h('div', { class: 'empty' }, `Nothing found for “${r.query}”`)); return; }
+  if (!available.some(([id]) => id === searchSection)) searchSection = available[0][0];
+  $('searchChips').replaceChildren(chips(available, searchSection, (id) => { searchSection = id; drawSearch(); }));
+  const grid = ['artists', 'albums', 'playlists'].includes(searchSection);
+  paged($('results'), `search:${searchSection}`, r[searchSection], grid ? 'grid' : 'list', (it) => (grid ? card(it) : listItem(it)));
+}
+
 const COLLECTIONS = [['playlists', 'Playlists'], ['mixes', 'Mixes'], ['albums', 'Albums'], ['artists', 'Artists'], ['tracks', 'Tracks']];
 
 async function renderCollection() {
-  const chips = h('div', { class: 'chips' }, COLLECTIONS.map(([id, label]) => h('button', {
-    class: `chip${collectionType === id ? ' active' : ''}`,
-    onclick: () => { collectionType = id; renderCollection(); },
-  }, label)));
   const filter = h('input', { type: 'search', placeholder: 'Filter', autocomplete: 'off' });
-  const list = h('div', { class: 'list' }, spinner());
-  setView(chips, h('label', { class: 'field' }, [h('span', { html: svg('search') }), filter]), list);
+  const box = h('div', { class: 'fill' }, spinner());
+  setView(chips(COLLECTIONS, collectionType, (id) => { collectionType = id; renderCollection(); }),
+    h('label', { class: 'field' }, [h('span', { html: svg('search') }), filter]), box);
   const type = collectionType;
   try {
     const items = await api('GET', `/collection?type=${type}`);
@@ -402,18 +485,18 @@ async function renderCollection() {
     const draw = () => {
       const q = filter.value.trim().toLowerCase();
       const shown = q ? items.filter((i) => `${i.title} ${i.subtitle || ''}`.toLowerCase().includes(q)) : items;
-      list.replaceChildren(...shown.map((i) => listItem(i)));
-      if (!shown.length) list.append(h('div', { class: 'empty' }, q ? 'No matches' : 'Nothing here yet'));
+      if (!shown.length) { box.replaceChildren(h('div', { class: 'empty' }, q ? 'No matches' : 'Nothing here yet')); return; }
+      paged(box, `collection:${type}:${q}`, shown, 'list', (it) => listItem(it));
     };
     filter.addEventListener('input', draw);
     draw();
   } catch (err) {
-    list.replaceChildren(errorBox(err));
+    box.replaceChildren(errorBox(err));
   }
 }
 
 async function renderQueue() {
-  setView(spinner());
+  setView(h('div', { class: 'fill' }, spinner()));
   try {
     const q = await api('GET', `/queue?device=${encodeURIComponent(deviceId)}`);
     if (tab !== 'queue' || stack.length) return;
@@ -425,7 +508,9 @@ async function renderQueue() {
 
 function drawQueue(q) {
   if (!q.items.length) { setView(h('div', { class: 'empty' }, 'The queue is empty.')); return; }
-  const nodes = q.items.map((it) => {
+  const box = h('div', { class: 'fill' });
+  setView(h('div', { class: 'sub' }, h('h2', {}, 'Playing next')), box);
+  paged(box, 'queue', q.items, 'list', (it) => {
     const current = it.qid === q.current;
     return h('button', { class: `item${current ? ' current' : ''}`, onclick: () => control('jump', it.qid) }, [
       h('div', { class: 'art', style: bg(it.image) }),
@@ -433,7 +518,6 @@ function drawQueue(q) {
       current ? h('div', { class: 'd' }, 'Playing') : null,
     ]);
   });
-  setView(h('div', { class: 'section' }, [h('h2', {}, 'Playing next'), h('div', { class: 'list' }, nodes)]));
 }
 
 // ------------------------------------------------------------------ detail pages
@@ -444,38 +528,46 @@ function openDetail(item) {
   route();
 }
 
+let artistSection = 'tracks';
+
 async function renderDetail(item) {
-  const back = h('button', { class: 'back', onclick: () => { stack.pop(); renderTabs(); route(); }, html: `${svg('back')}<span>Back</span>` });
-  setView(back, spinner());
+  const back = h('button', { class: 'back', 'aria-label': 'Back', html: svg('back'), onclick: () => { stack.pop(); renderTabs(); route(); } });
+  setView(h('div', { class: 'head' }, back), h('div', { class: 'fill' }, spinner()));
   try {
     const d = await api('GET', `/detail?kind=${item.kind}&id=${encodeURIComponent(item.id)}`);
     if (stack[stack.length - 1] !== item) return;
     const context = { kind: item.kind, id: item.id };
     const playable = d.tracks && d.tracks.length;
-    const actions = h('div', { class: 'actions' }, [
+    const buttons = [
       h('button', { class: 'btn primary', html: `${svg('play')}Play`, disabled: !playable, onclick: () => play(item.kind, item.id, { shuffle: false }) }),
       h('button', { class: 'btn secondary', html: `${svg('shuffle')}Shuffle`, disabled: !playable, onclick: () => play(item.kind, item.id, { shuffle: true }) }),
-    ]);
-    const hero = h('div', { class: `hero ${item.kind}` }, [
+    ];
+    if (item.kind === 'album' && d.artistId) {
+      buttons.push(h('button', { class: 'btn secondary', onclick: () => openDetail({ kind: 'artist', id: d.artistId, title: d.subtitle }) }, 'Artist'));
+    }
+    const head = h('div', { class: `head ${item.kind}` }, [
+      back,
       h('div', { class: 'art', style: bg(d.image) }),
-      h('h1', {}, d.title),
-      h('div', { class: 's' }, d.subtitle || ''),
+      h('div', { class: 'meta' }, [h('h1', {}, d.title), h('div', { class: 's' }, d.subtitle || ''), h('div', { class: 'actions' }, buttons)]),
     ]);
-    const nodes = [back, hero, actions];
+    const box = h('div', { class: 'fill' });
     if (item.kind === 'artist') {
-      if (d.tracks.length) nodes.push(h('div', { class: 'section' }, [h('h2', {}, 'Popular tracks'), h('div', { class: 'list' }, d.tracks.slice(0, 10).map((t, i) => listItem(t, { index: i, context })))]));
-      nodes.push(row('Albums', d.albums));
+      const sections = [['tracks', 'Popular tracks'], ['albums', 'Albums']].filter(([id]) => d[id] && d[id].length);
+      if (!sections.some(([id]) => id === artistSection)) artistSection = sections.length ? sections[0][0] : 'tracks';
+      const pick = (id) => { artistSection = id; renderDetail(item); };
+      setView(head, sections.length > 1 ? chips(sections, artistSection, pick) : null, box);
+      if (artistSection === 'albums') paged(box, `artist:${item.id}:albums`, d.albums, 'grid', (it) => card(it));
+      else paged(box, `artist:${item.id}:tracks`, d.tracks, 'list', (t, i) => listItem(t, { index: i, context }));
     } else {
+      setView(head, box);
       const album = item.kind === 'album';
-      nodes.push(h('div', { class: 'list' }, d.tracks.map((t, i) => listItem(
+      paged(box, `${item.kind}:${item.id}`, d.tracks, 'list', (t, i) => listItem(
         album ? { ...t, image: null } : t,
         { index: i, context, number: album ? i + 1 : undefined },
-      ))));
-      if (album && d.artistId) nodes.push(h('div', { class: 'actions' }, h('button', { class: 'btn secondary', onclick: () => openDetail({ kind: 'artist', id: d.artistId, title: d.subtitle }) }, 'Go to artist')));
+      ));
     }
-    setView(...nodes);
   } catch (err) {
-    setView(back, errorBox(err));
+    setView(h('div', { class: 'head' }, back), errorBox(err));
   }
 }
 
@@ -614,6 +706,8 @@ function onHomeyReady(Homey) {
   Homey.on('queue', (q) => { if (tab === 'queue' && !stack.length && (!deviceId || q.id === deviceId)) drawQueue(q); });
   refreshPlayer();
   route();
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(route, 200); });
   setInterval(tickProgress, 1000);
   setInterval(refreshPlayer, 30000);
 }
