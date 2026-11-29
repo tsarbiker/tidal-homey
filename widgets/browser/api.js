@@ -8,6 +8,7 @@ function device(homey, id) {
 }
 
 function catalog(homey) {
+  if (homey.app.tidal.expired) throw new Error('Your TIDAL login has expired. Log in again in the app settings.');
   if (!homey.app.tidal.connected) throw new Error('Log in to TIDAL in the app settings first.');
   return homey.app.catalog;
 }

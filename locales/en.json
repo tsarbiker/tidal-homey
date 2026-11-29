@@ -8,7 +8,7 @@
     "queue_empty": "Queue",
     "not_tidal": "The song that is playing now is not from TIDAL.",
     "no_seek": "HEOS does not support jumping within a song.",
-    "login_first": "Log in to TIDAL in the app settings first.",
+    "login_first": "Your TIDAL login has expired or is missing. Log in again in the app settings.",
     "nothing_found": "Nothing found on TIDAL for \"__query__\".",
     "choose_item": "Choose something to play in the Flow card.",
     "selected_speaker": "Selected speaker",
@@ -17,6 +17,7 @@
     "choose_tidal_playlist": "Choose a playlist",
     "choose_tidal_mix": "Choose a mix",
     "choose_tidal_album": "Choose an album",
-    "choose_tidal_play": "Choose a playlist or mix"
+    "choose_tidal_play": "Choose a playlist or mix",
+    "login_expired": "TIDAL login expired. Log in again in the app settings."
   }
 }

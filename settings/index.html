@@ -39,7 +39,7 @@
           if (typeof s.playlists === 'number') text += ` · ${s.playlists} playlists`;
           $('status').textContent = text;
         } else {
-          $('status').textContent = 'Not logged in';
+          $('status').textContent = s.expired ? 'Login expired: please log in again' : 'Not logged in';
         }
         $('login').style.display = s.connected ? 'none' : '';
         if (s.connected) waiting(false);

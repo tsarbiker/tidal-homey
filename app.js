@@ -20,7 +20,11 @@ class TidalApp extends Homey.App {
         set: (auth) => this.homey.settings.set(AUTH_KEY, auth),
       },
       log: (...a) => this.log(...a),
+      onExpired: () => this._onLoginChanged(),
     });
+    // Any change to the stored login (log in, log out, expiry) updates the device warnings.
+    this.homey.settings.on('set', (key) => { if (key === AUTH_KEY) this._onLoginChanged(); });
+    this.homey.settings.on('unset', (key) => { if (key === AUTH_KEY) this._onLoginChanged(); });
     this.catalog = new Catalog({ tidal: this.tidal, log: (...a) => this.log(...a) });
     this.library = new Library({
       tidal: this.tidal, catalog: this.catalog, homey: this.homey, log: (...a) => this.log(...a),
@@ -43,6 +47,14 @@ class TidalApp extends Homey.App {
     this.log(`Player for TIDAL started (${this.tidal.connected ? `logged in as ${this.tidal.auth.username}` : 'not logged in'})`);
   }
 
+  /** Tell the devices, settings page and widget that the TIDAL login changed (or expired). */
+  _onLoginChanged() {
+    let devices = [];
+    try { devices = this.homey.drivers.getDriver('player').getDevices(); } catch (err) { /* drivers not ready yet */ }
+    for (const device of devices) device.updateWarning();
+    if (this.tidal.expired) this.homey.api.realtime('auth', { connected: false, expired: true });
+  }
+
   /** Fire "A favorite artist released something new" on every TIDAL player device. */
   async _announceRelease(release) {
     this.log(`New release: ${release.artist} – ${release.title} (${release.type})`);
@@ -61,6 +73,7 @@ class TidalApp extends Homey.App {
 
   /** Status for the settings page. */
   async getStatus() {
+    if (this.tidal.expired) return { connected: false, expired: true };
     if (!this.tidal.connected) return { connected: false };
     const { username, country } = this.tidal.auth;
     let playlists = null;
@@ -68,6 +81,7 @@ class TidalApp extends Homey.App {
       const { data } = await this.tidal.getAll('/userCollectionPlaylists/me/relationships/items', {}, 1000);
       playlists = data.length;
     } catch (err) {
+      if (this.tidal.expired) return { connected: false, expired: true };
       return { connected: true, username, country, error: err.message };
     }
     return {
@@ -93,6 +107,7 @@ class TidalApp extends Homey.App {
             const auth = await this.tidal.finishLogin(code, verifier);
             this.log(`Logged in to TIDAL as ${auth.username} (${auth.country})`);
             this.homey.api.realtime('auth', { connected: true, username: auth.username });
+            this._onLoginChanged();
             this.catalog.clearCache();
             this.library.refresh().catch(() => {});
           } catch (err) {
@@ -105,6 +120,7 @@ class TidalApp extends Homey.App {
 
   async logout() {
     this.tidal.logout();
+    this._onLoginChanged();
     this.library.refresh().catch(() => {});
     this.homey.api.realtime('auth', { connected: false });
   }

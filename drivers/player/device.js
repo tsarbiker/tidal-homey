@@ -207,6 +207,22 @@ class PlayerDevice extends Homey.Device {
     await this.homey.app.catalog.addToPlaylist(playlistId, this.currentTrackId());
   }
 
+  // ---------------------------------------------------------------- warnings
+
+  _setSpeakerWarning(text) {
+    this._speakerWarning = text;
+    this.updateWarning();
+  }
+
+  /** Show the most important problem: an expired TIDAL login first, then the speaker connection. */
+  updateWarning() {
+    const tidal = this.homey.app.tidal;
+    const text = tidal && tidal.expired ? this.homey.__('player.login_expired') : this._speakerWarning;
+    if (text === this._shownWarning) return;
+    this._shownWarning = text;
+    (text ? this.setWarning(text) : this.unsetWarning()).catch(this.error);
+  }
+
   get selectedId() {
     return this.getStoreValue('speakerId') || null;
   }
@@ -253,18 +269,18 @@ class PlayerDevice extends Homey.Device {
     this._host = host;
     this._clearMedia();
     if (!this.selectedId || !host) {
-      this.setWarning(this.homey.__('player.no_speaker_hint')).catch(this.error);
+      this._setSpeakerWarning(this.homey.__('player.no_speaker_hint'));
       return;
     }
     if (speaker && speaker.ip !== this.getStoreValue('speakerIp')) this.setStoreValue('speakerIp', speaker.ip).catch(this.error);
-    this.setWarning(this.homey.__('player.connecting')).catch(this.error);
+    this._setSpeakerWarning(this.homey.__('player.connecting'));
     const heos = new HeosConnection({ host, log: (...a) => this.log(...a) });
     this.heos = heos;
     heos.on('online', () => {
-      this.unsetWarning().catch(this.error);
+      this._setSpeakerWarning(null);
       this._refresh().catch((err) => this.log('Refresh failed:', err.message));
     });
-    heos.on('offline', () => this.setWarning(this.homey.__('player.offline')).catch(this.error));
+    heos.on('offline', () => this._setSpeakerWarning(this.homey.__('player.offline')));
     heos.on('event', (name, params) => this._onEvent(name, params));
   }
 
