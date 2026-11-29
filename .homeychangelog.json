@@ -1,5 +1,8 @@
 {
   "1.0.0": {
     "en": "First release: browse and play your TIDAL playlists, mixes, albums and search results on HEOS speakers, with a dashboard widget and Flow cards."
+  },
+  "1.0.1": {
+    "en": "Changed the installation process."
   }
 }
