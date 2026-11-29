@@ -1,0 +1,3 @@
+Bring your TIDAL music into your smart home. Browse your playlists, mixes and favorite albums, search all of TIDAL and choose which speaker plays it, from your phone or a dashboard on the wall. Let your home set the mood for you: start your Daily Discovery with the morning lights, play a calm playlist when you come home in the evening, or get a notification when a favorite artist releases something new.
+
+Music plays on speakers and receivers with HEOS built in, such as Marantz, Denon and HEOS speakers, using the TIDAL account signed in there; everything stays on your home network apart from browsing your TIDAL library. A TIDAL subscription is required. This is an unofficial app and is not affiliated with or endorsed by TIDAL.
