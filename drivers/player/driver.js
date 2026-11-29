@@ -75,9 +75,22 @@ class PlayerDriver extends Homey.Driver {
     return list;
   }
 
-  /** One TIDAL player per Homey; it plays on whichever speaker is selected. */
-  async onPairListDevices() {
-    return [{ name: 'Player for TIDAL', data: { id: 'tidal-player' } }];
+  /**
+   * Pairing is a single screen: log in to TIDAL if needed, then add the one player.
+   * There is nothing to discover; the player plays on whichever HEOS speaker is selected.
+   */
+  async onPair(session) {
+    const { app } = this.homey;
+    const onLogin = () => session.emit('auth', {}).catch(() => {});
+    app.on('loginChanged', onLogin);
+    session.setHandler('disconnect', async () => app.off('loginChanged', onLogin));
+    session.setHandler('status', async () => {
+      const exists = this.getDevices().length > 0;
+      if (app.tidal.expired) return { connected: false, expired: true, exists };
+      if (!app.tidal.connected) return { connected: false, exists };
+      return { connected: true, username: app.tidal.auth.username, exists };
+    });
+    session.setHandler('login', async () => app.startLogin());
   }
 
 }

@@ -1,0 +1,112 @@
+<style>
+  .tp { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px; }
+  .tp-icon { width: 96px; height: 96px; margin: 12px 0 16px; }
+  .tp h2 { margin: 0 0 6px; font-size: 20px; }
+  .tp p { margin: 0 0 14px; color: var(--homey-text-color-light, #888); line-height: 1.4; }
+  .tp-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 18px; }
+  .tp-dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex: none; }
+  .tp-dot.on { background: #2ecc71; }
+  .tp-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .tp-error { color: var(--homey-color-danger, #d33); min-height: 1.2em; margin-top: 10px; }
+  .tp-attr { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; font-size: 12px; color: var(--homey-text-color-light, #888); margin-top: 22px; }
+  .tp-attr img { height: 10px; margin-right: 4px; }
+  .tp-attr b { letter-spacing: .15em; color: var(--homey-text-color, #000); margin-right: 4px; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="tp">
+  <img class="tp-icon" src="player.svg" alt="">
+  <h2>Player for TIDAL</h2>
+  <p>One player for your whole home. Browse your TIDAL playlists, mixes and favorites, and play them on any HEOS speaker.</p>
+
+  <div class="tp-status"><span class="tp-dot" id="dot"></span><span id="status">Checking your TIDAL login…</span></div>
+
+  <p id="exists" hidden>The player is already added. You only need one: it plays on whichever speaker you pick.</p>
+
+  <div class="tp-actions">
+    <button class="homey-button-primary-full" id="login" hidden>Log in to TIDAL</button>
+    <p id="waiting" hidden>The TIDAL login opened in your browser. Finish it there; you can switch to your email for the code and come back. This screen updates by itself.<br><a href="#" id="popupLink">Browser did not open? Log in here instead.</a></p>
+    <button class="homey-button-primary-full" id="add" hidden>Add the player</button>
+    <button class="homey-button-secondary-full" id="skip" hidden>Add without logging in</button>
+  </div>
+  <div class="tp-error" id="error"></div>
+
+  <p class="tp-attr"><img src="tidal-diamond.svg" alt=""><b>TIDAL</b> content is provided by TIDAL. Player for TIDAL is an unofficial app, not affiliated with or endorsed by TIDAL.</p>
+</div>
+
+<script type="application/javascript">
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    let loginUrl = null;
+    let poll = null;
+    let state = {};
+
+    function render() {
+      $('dot').classList.toggle('on', !!state.connected);
+      if (state.connected) {
+        $('status').textContent = `Logged in as ${state.username || 'TIDAL user'}`;
+      } else {
+        $('status').textContent = state.expired ? 'Your TIDAL login has expired' : 'Not logged in to TIDAL yet';
+      }
+      $('exists').hidden = !state.exists;
+      $('login').hidden = !!state.connected || !!state.waiting;
+      $('waiting').hidden = !state.waiting || !!state.connected;
+      $('add').hidden = !state.connected && !state.exists;
+      $('add').textContent = state.exists ? 'Done' : 'Add the player';
+      $('skip').hidden = !!state.connected || !!state.exists;
+    }
+
+    function refresh() {
+      return Homey.emit('status').then((s) => {
+        state = { ...state, ...s };
+        if (s.connected) stopWaiting();
+        render();
+      }).catch((err) => { $('error').textContent = err.message || String(err); });
+    }
+
+    function stopWaiting() {
+      state.waiting = false;
+      clearInterval(poll);
+    }
+
+    $('login').addEventListener('click', () => {
+      $('error').textContent = '';
+      $('login').classList.add('is-loading');
+      Homey.emit('login').then((url) => {
+        $('login').classList.remove('is-loading');
+        loginUrl = url;
+        // A real browser tab survives switching to the email app for the TIDAL login code.
+        if (typeof Homey.openURL === 'function') Homey.openURL(url);
+        else Homey.popup(url);
+        state.waiting = true;
+        clearInterval(poll);
+        poll = setInterval(refresh, 4000);
+        render();
+      }).catch((err) => {
+        $('login').classList.remove('is-loading');
+        $('error').textContent = err.message || String(err);
+      });
+    });
+
+    $('popupLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      if (loginUrl) Homey.popup(loginUrl);
+    });
+
+    function add() {
+      if (state.exists) { Homey.done(); return; }
+      $('add').classList.add('is-loading');
+      Homey.createDevice({ name: 'Player for TIDAL', data: { id: 'tidal-player' } })
+        .then(() => Homey.done())
+        .catch((err) => {
+          $('add').classList.remove('is-loading');
+          $('error').textContent = err.message || String(err);
+        });
+    }
+    $('add').addEventListener('click', add);
+    $('skip').addEventListener('click', add);
+
+    Homey.on('auth', () => refresh());
+    refresh();
+  }());
+</script>

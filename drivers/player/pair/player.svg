@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960">
+  <!-- music player: play button with equaliser bars (same family as the app icon, not identical) -->
+  <g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="350" cy="480" r="270" stroke-width="40"/>
+    <path d="M290 360 L470 480 L290 600 Z" stroke-width="34"/>
+    <path d="M720 560 V700 M800 400 V700 M880 480 V700" stroke-width="48"/>
+  </g>
+</svg>

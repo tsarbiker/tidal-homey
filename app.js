@@ -53,6 +53,7 @@ class TidalApp extends Homey.App {
     try { devices = this.homey.drivers.getDriver('player').getDevices(); } catch (err) { /* drivers not ready yet */ }
     for (const device of devices) device.updateWarning();
     if (this.tidal.expired) this.homey.api.realtime('auth', { connected: false, expired: true });
+    this.emit('loginChanged');
   }
 
   /** Fire "A favorite artist released something new" on every TIDAL player device. */
