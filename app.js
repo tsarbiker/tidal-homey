@@ -15,7 +15,6 @@ class TidalApp extends Homey.App {
     this.speakers = new Speakers(this.homey);
     this.tidal = new TidalApi({
       clientId: Homey.env.TIDAL_CLIENT_ID,
-      clientSecret: Homey.env.TIDAL_CLIENT_SECRET,
       store: {
         get: () => this.homey.settings.get(AUTH_KEY) || null,
         set: (auth) => this.homey.settings.set(AUTH_KEY, auth),
@@ -41,7 +40,7 @@ class TidalApp extends Homey.App {
       log: (...a) => this.log(...a),
       onRelease: (release) => this._announceRelease(release),
     });
-    this.log(`TIDAL app started (${this.tidal.connected ? `logged in as ${this.tidal.auth.username}` : 'not logged in'})`);
+    this.log(`Player for TIDAL started (${this.tidal.connected ? `logged in as ${this.tidal.auth.username}` : 'not logged in'})`);
   }
 
   /** Fire "A favorite artist released something new" on every TIDAL player device. */

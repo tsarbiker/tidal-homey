@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960">
-  <!-- TIDAL player: the TIDAL mark as a line drawing -->
-  <g fill="none" stroke="#000" stroke-width="30" stroke-linejoin="round">
-    <path d="M58 332 L184 206 L310 332 L184 458 Z"/>
-    <path d="M354 332 L480 206 L606 332 L480 458 Z"/>
-    <path d="M650 332 L776 206 L902 332 L776 458 Z"/>
-    <path d="M354 628 L480 502 L606 628 L480 754 Z"/>
+  <!-- music player: play button with equaliser bars (same family as the app icon, not identical) -->
+  <g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="350" cy="480" r="270" stroke-width="40"/>
+    <path d="M290 360 L470 480 L290 600 Z" stroke-width="34"/>
+    <path d="M720 560 V700 M800 400 V700 M880 480 V700" stroke-width="48"/>
   </g>
 </svg>

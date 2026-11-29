@@ -77,7 +77,7 @@ class PlayerDriver extends Homey.Driver {
 
   /** One TIDAL player per Homey; it plays on whichever speaker is selected. */
   async onPairListDevices() {
-    return [{ name: 'TIDAL', data: { id: 'tidal-player' } }];
+    return [{ name: 'Player for TIDAL', data: { id: 'tidal-player' } }];
   }
 
 }

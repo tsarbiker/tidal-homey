@@ -1,0 +1,10 @@
+{
+  "type": "boolean",
+  "title": {
+    "en": "Next mix (old)"
+  },
+  "getable": false,
+  "setable": true,
+  "uiComponent": null,
+  "icon": "/assets/capability_next.svg"
+}

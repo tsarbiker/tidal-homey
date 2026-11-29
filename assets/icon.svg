@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960">
-  <!-- TIDAL mark: three diamonds in a row, touching at the tips, with a fourth below the middle one -->
-  <g fill="#000">
-    <path d="M36 332 L184 184 L332 332 L184 480 Z"/>
-    <path d="M332 332 L480 184 L628 332 L480 480 Z"/>
-    <path d="M628 332 L776 184 L924 332 L776 480 Z"/>
-    <path d="M332 628 L480 480 L628 628 L480 776 Z"/>
-  </g>
+  <!-- Player for TIDAL: a play button sending sound into the room (own mark, not the TIDAL logo) -->
+  <circle cx="400" cy="480" r="330" fill="none" stroke="#000" stroke-width="56"/>
+  <path d="M330 330 L560 480 L330 630 Z" fill="#000" stroke="#000" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M800 300 Q900 480 800 660" fill="none" stroke="#000" stroke-width="56" stroke-linecap="round"/>
 </svg>

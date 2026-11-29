@@ -27,8 +27,9 @@ the library in memory (refreshed every 30 minutes).
 
 ## Development
 
-Copy `env.json.example` to `env.json` and fill in the client ID and secret from developer.tidal.com (redirect URI
-`https://callback.athom.com/oauth2/callback`). `env.json` is not committed.
+Copy `env.json.example` to `env.json` and fill in the client ID from developer.tidal.com (redirect URI
+`https://callback.athom.com/oauth2/callback`). The login uses PKCE, so no client secret is needed or shipped.
+`env.json` is not committed.
 
 ```bash
 homey app validate --level publish

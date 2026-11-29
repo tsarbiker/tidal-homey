@@ -1,0 +1,14 @@
+{
+  "type": "enum",
+  "title": { "en": "Music" },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "icon": "/assets/capability_playlist.svg",
+  "values": [
+    { "id": "none", "title": { "en": "Choose" } },
+    { "id": "replace", "title": { "en": "▶ Play now" } },
+    { "id": "next", "title": { "en": "Play next" } },
+    { "id": "end", "title": { "en": "Add to queue" } }
+  ]
+}

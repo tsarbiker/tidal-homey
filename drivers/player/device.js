@@ -4,7 +4,15 @@ const Homey = require('homey');
 const { HeosConnection } = require('../../lib/HeosConnection');
 
 const NONE = 'none';
-const PICKERS = { tidal_playlist: 'playlist', tidal_mix: 'mix', tidal_album: 'album' };
+/**
+ * Dynamic controls on the device screen (sub-capabilities added and renamed at runtime):
+ * - `tidal_item.<n>`: one picker per playlist/mix, so they appear in the picker's top list;
+ *   its own short list offers Play now / Play next / Add to queue.
+ * - `button.spk_<n>`: one button per HEOS speaker, the selected one marked with a check.
+ * Prefix → maximum count; other prefixes are leftovers of earlier versions and get removed.
+ */
+const DYNAMIC = { it: 40, spk: 8 };
+const LEFTOVER_BUTTONS = ['pl', 'mx', 'q'];
 const REPEAT_TO_HOMEY = { off: 'none', on_one: 'track', on_all: 'playlist' };
 const REPEAT_TO_HEOS = { none: 'off', track: 'on_one', playlist: 'on_all' };
 const VOLUME_STEP = 3; // HEOS volume is 0..100
@@ -20,12 +28,12 @@ class PlayerDevice extends Homey.Device {
     this.speakers = this.homey.app.speakers;
     this._media = {};
     this._libKeys = {};
+    this._buttonTitles = new Map();
 
-    this.registerCapabilityListener('output_speaker', (id) => this.selectSpeaker(id));
     this.library = this.homey.app.library;
-    for (const [cap, kindDefault] of Object.entries(PICKERS)) {
-      this.registerCapabilityListener(cap, (id) => this._pick(cap, kindDefault, id));
-    }
+    this._buttonActions = {}; // capability id → async () => {}
+    this._buttonListeners = new Set();
+    this._buttonQueue = Promise.resolve();
     this._onLibraryChange = () => this._updateLibraryPickers();
     this.library.on('change', this._onLibraryChange);
     this.registerCapabilityListener('speaker_playing', (play) => this.player('player/set_play_state', { state: play ? 'play' : 'pause' }));
@@ -37,7 +45,6 @@ class PlayerDevice extends Homey.Device {
     this.registerCapabilityListener('volume_up', () => this.player('player/volume_up', { step: VOLUME_STEP }));
     this.registerCapabilityListener('volume_down', () => this.player('player/volume_down', { step: VOLUME_STEP }));
     this.registerCapabilityListener('volume_mute', (m) => this.player('player/set_mute', { state: m ? 'on' : 'off' }));
-    this.registerCapabilityListener('tidal_queue', (v) => this._pickQueue(v));
     this.registerCapabilityListener('speaker_position', () => {
       throw new Error(this.homey.__('player.no_seek'));
     });
@@ -68,42 +75,85 @@ class PlayerDevice extends Homey.Device {
 
   /** Add capabilities that devices paired with an earlier version lack. */
   async _migrate() {
-    for (const cap of this.driver.manifest.capabilities) {
+    const wanted = this.driver.manifest.capabilities;
+    for (const cap of this.getCapabilities()) {
+      if (cap.startsWith('button.') || cap.startsWith('tidal_item.')) continue; // managed at runtime
+      if (!wanted.includes(cap)) await this.removeCapability(cap).catch(this.error);
+    }
+    for (const cap of wanted) {
       if (!this.hasCapability(cap)) await this.addCapability(cap).catch(this.error);
     }
   }
 
-  /** Fill the playlist / mix / album pickers from the TIDAL library. */
-  _updateLibraryPickers() {
-    const lists = {
-      tidal_playlist: this.library.playlists,
-      tidal_mix: this.library.mixes,
-      tidal_album: this.library.albums,
-    };
-    for (const [cap, items] of Object.entries(lists)) {
-      if (!this.hasCapability(cap)) continue;
-      const values = [
-        { id: NONE, title: { en: this.homey.__(`player.choose_${cap}`) } },
-        ...items.map((i) => ({ id: `${i.kind}:${i.id}`, title: { en: i.name } })),
-      ];
-      const key = JSON.stringify(values);
-      if (key === this._libKeys[cap]) continue;
-      this._libKeys[cap] = key;
-      this.setCapabilityOptions(cap, { values }).catch((err) => this.log(`Could not fill ${cap}:`, err.message));
-      if (this.getCapabilityValue(cap) !== NONE) this.setCapabilityValue(cap, NONE).catch(this.error);
-    }
+  // ---------------------------------------------------------------- named buttons
+
+  /**
+   * Make the device show one button per entry: `entries` = [{ title, action }]. Buttons are
+   * sub-capabilities `button.<prefix>_<n>`, added, renamed or removed as the list changes.
+   * Changes run one at a time so overlapping updates cannot add the same button twice.
+   */
+  _syncButtons(prefix, entries) {
+    return this._syncDynamic('button', prefix, entries);
   }
 
-  /** A playlist, mix or album was chosen in a picker: play it now, then reset the picker. */
-  async _pick(cap, kindDefault, value) {
-    if (!value || value === NONE) return;
-    const [kind, ...rest] = String(value).split(':');
-    const id = rest.join(':');
-    try {
-      await this.playItem(kind || kindDefault, id);
-    } finally {
-      this.homey.setTimeout(() => this.setCapabilityValue(cap, NONE).catch(this.error), 1500);
-    }
+  _syncDynamic(base, prefix, entries) {
+    this._buttonQueue = this._buttonQueue.then(async () => {
+      const list = entries.slice(0, DYNAMIC[prefix] || 50);
+      const wanted = list.map((e, i) => `${base}.${prefix}_${i + 1}`);
+      for (const cap of this.getCapabilities()) {
+        if (cap.startsWith(`${base}.${prefix}_`) && !wanted.includes(cap)) {
+          await this.removeCapability(cap).catch(this.error);
+          delete this._buttonActions[cap];
+          this._buttonTitles.delete(cap);
+        }
+      }
+      for (let i = 0; i < list.length; i++) {
+        const cap = wanted[i];
+        if (!this.hasCapability(cap)) await this.addCapability(cap).catch(this.error);
+        if (this._buttonTitles.get(cap) !== list[i].title) {
+          await this.setCapabilityOptions(cap, { title: { en: list[i].title } }).catch(this.error);
+          this._buttonTitles.set(cap, list[i].title);
+        }
+        this._buttonActions[cap] = list[i].action;
+        if (!this._buttonListeners.has(cap)) {
+          this._buttonListeners.add(cap);
+          this.registerCapabilityListener(cap, async (value) => {
+            const action = this._buttonActions[cap];
+            if (action) await action(value, cap);
+          });
+        }
+      }
+    }).catch(this.error);
+    return this._buttonQueue;
+  }
+
+  /** One picker per playlist and mix (they fill the picker's top list); leftovers are removed. */
+  _updateLibraryPickers() {
+    for (const prefix of LEFTOVER_BUTTONS) this._syncButtons(prefix, []);
+    const items = [
+      ...this.library.playlists.map((i) => ({ ...i, label: `♫ ${i.name}` })),
+      ...this.library.mixes.map((i) => ({ ...i, label: `◎ ${i.name}` })),
+    ];
+    this._syncDynamic('tidal_item', 'it', items.map((i) => ({
+      title: i.label,
+      action: async (mode, cap) => {
+        if (!mode || mode === NONE) return;
+        try {
+          await this.playItem(i.kind, i.id, mode);
+        } finally {
+          this.homey.setTimeout(() => this.setCapabilityValue(cap, NONE).catch(this.error), 1500);
+        }
+      },
+    })));
+  }
+
+  /** One button per HEOS speaker; the selected one carries a check mark. */
+  _updateSpeakerButtons() {
+    const sel = this.selectedId;
+    this._syncButtons('spk', this._choices().map((sp) => ({
+      title: `${sp.id === sel ? '✓ ' : '🔈 '}${sp.name}`,
+      action: () => this.selectSpeaker(sp.id),
+    })));
   }
 
   /** Play a TIDAL playlist, mix or album on the selected speaker. */
@@ -172,18 +222,7 @@ class PlayerDevice extends Homey.Device {
   }
 
   _updatePicker() {
-    const values = [
-      { id: NONE, title: { en: this.homey.__('player.no_speaker') } },
-      ...this._choices().map((s) => ({ id: s.id, title: { en: s.name } })),
-    ];
-    const key = JSON.stringify(values);
-    if (key !== this._pickerKey) {
-      this._pickerKey = key;
-      this.setCapabilityOptions('output_speaker', { values })
-        .catch((err) => this.log('Could not update the speaker picker:', err.message));
-    }
-    const value = this.selectedId || NONE;
-    if (this.getCapabilityValue('output_speaker') !== value) this.setCapabilityValue('output_speaker', value).catch(this.error);
+    this._updateSpeakerButtons();
   }
 
   async _remember(speaker) {
@@ -286,36 +325,13 @@ class PlayerDevice extends Homey.Device {
   }
 
   async _refreshQueue() {
-    if (!this.hasCapability('tidal_queue')) return;
     let queue;
     try {
       queue = await this.getQueue();
     } catch (err) {
       return;
     }
-    const values = [
-      { id: NONE, title: { en: this.homey.__('player.queue_empty') } },
-      ...queue.items.slice(0, 50).map((q) => ({
-        id: `q:${q.qid}`,
-        title: { en: `${q.qid === queue.current ? '▶ ' : ''}${q.title}${q.subtitle ? ` · ${q.subtitle}` : ''}` },
-      })),
-    ];
-    const key = JSON.stringify(values);
-    if (key !== this._libKeys.tidal_queue) {
-      this._libKeys.tidal_queue = key;
-      await this.setCapabilityOptions('tidal_queue', { values }).catch((err) => this.log('Could not fill the queue picker:', err.message));
-      if (this.getCapabilityValue('tidal_queue') !== NONE) this.setCapabilityValue('tidal_queue', NONE).catch(this.error);
-    }
     this.homey.api.realtime('queue', { id: this.getData().id, ...queue });
-  }
-
-  async _pickQueue(value) {
-    if (!value || value === NONE) return;
-    try {
-      await this.jumpTo(Number(String(value).replace('q:', '')));
-    } finally {
-      this.homey.setTimeout(() => this.setCapabilityValue('tidal_queue', NONE).catch(this.error), 1500);
-    }
   }
 
   async jumpTo(qid) {

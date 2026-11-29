@@ -1,14 +1,9 @@
 {
   "name": {
-    "en": "TIDAL"
+    "en": "Player"
   },
   "class": "speaker",
   "capabilities": [
-    "output_speaker",
-    "tidal_playlist",
-    "tidal_mix",
-    "tidal_album",
-    "tidal_queue",
     "speaker_playing",
     "speaker_prev",
     "speaker_next",

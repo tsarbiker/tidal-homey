@@ -1,11 +1,18 @@
 {
   "type": "enum",
-  "title": { "en": "Mixes" },
+  "title": {
+    "en": "Mixes (old)"
+  },
   "getable": true,
   "setable": true,
-  "uiComponent": "picker",
+  "uiComponent": null,
   "icon": "/assets/capability_mix.svg",
   "values": [
-    { "id": "none", "title": { "en": "Choose a mix" } }
+    {
+      "id": "none",
+      "title": {
+        "en": "Choose a mix"
+      }
+    }
   ]
 }

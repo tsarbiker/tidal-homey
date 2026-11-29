@@ -8,10 +8,10 @@
     "local"
   ],
   "name": {
-    "en": "TIDAL"
+    "en": "Player for TIDAL"
   },
   "description": {
-    "en": "Your music, wherever you are at home"
+    "en": "Your music, on every speaker at home"
   },
   "category": [
     "music"
@@ -597,15 +597,10 @@
   "drivers": [
     {
       "name": {
-        "en": "TIDAL"
+        "en": "Player"
       },
       "class": "speaker",
       "capabilities": [
-        "output_speaker",
-        "tidal_playlist",
-        "tidal_mix",
-        "tidal_album",
-        "tidal_queue",
         "speaker_playing",
         "speaker_prev",
         "speaker_next",
@@ -651,7 +646,7 @@
   "widgets": {
     "browser": {
       "name": {
-        "en": "TIDAL"
+        "en": "Player for TIDAL"
       },
       "height": 640,
       "transparent": true,
@@ -734,14 +729,137 @@
     }
   },
   "capabilities": {
+    "browse_album": {
+      "type": "string",
+      "title": {
+        "en": "Album (old)"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": null,
+      "icon": "/assets/capability_album.svg",
+      "insights": false
+    },
+    "browse_album_next": {
+      "type": "boolean",
+      "title": {
+        "en": "Next album (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_next.svg"
+    },
+    "browse_album_play": {
+      "type": "boolean",
+      "title": {
+        "en": "Play album (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_play.svg"
+    },
+    "browse_album_prev": {
+      "type": "boolean",
+      "title": {
+        "en": "Previous album (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_prev.svg"
+    },
+    "browse_mix": {
+      "type": "string",
+      "title": {
+        "en": "Mix (old)"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": null,
+      "icon": "/assets/capability_mix.svg",
+      "insights": false
+    },
+    "browse_mix_next": {
+      "type": "boolean",
+      "title": {
+        "en": "Next mix (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_next.svg"
+    },
+    "browse_mix_play": {
+      "type": "boolean",
+      "title": {
+        "en": "Play mix (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_play.svg"
+    },
+    "browse_mix_prev": {
+      "type": "boolean",
+      "title": {
+        "en": "Previous mix (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_prev.svg"
+    },
+    "browse_playlist": {
+      "type": "string",
+      "title": {
+        "en": "Playlist (old)"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": null,
+      "icon": "/assets/capability_playlist.svg",
+      "insights": false
+    },
+    "browse_playlist_next": {
+      "type": "boolean",
+      "title": {
+        "en": "Next playlist (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_next.svg"
+    },
+    "browse_playlist_play": {
+      "type": "boolean",
+      "title": {
+        "en": "Play playlist (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_play.svg"
+    },
+    "browse_playlist_prev": {
+      "type": "boolean",
+      "title": {
+        "en": "Previous playlist (old)"
+      },
+      "getable": false,
+      "setable": true,
+      "uiComponent": null,
+      "icon": "/assets/capability_prev.svg"
+    },
     "output_speaker": {
       "type": "enum",
       "title": {
-        "en": "Speaker"
+        "en": "Speaker (old)"
       },
       "getable": true,
       "setable": true,
-      "uiComponent": "picker",
+      "uiComponent": null,
       "icon": "/assets/capability_speaker.svg",
       "values": [
         {
@@ -755,11 +873,11 @@
     "tidal_album": {
       "type": "enum",
       "title": {
-        "en": "Favorite albums"
+        "en": "Favorite albums (old)"
       },
       "getable": true,
       "setable": true,
-      "uiComponent": "picker",
+      "uiComponent": null,
       "icon": "/assets/capability_album.svg",
       "values": [
         {
@@ -770,14 +888,50 @@
         }
       ]
     },
-    "tidal_mix": {
+    "tidal_item": {
       "type": "enum",
       "title": {
-        "en": "Mixes"
+        "en": "Music"
       },
       "getable": true,
       "setable": true,
       "uiComponent": "picker",
+      "icon": "/assets/capability_playlist.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Choose"
+          }
+        },
+        {
+          "id": "replace",
+          "title": {
+            "en": "▶ Play now"
+          }
+        },
+        {
+          "id": "next",
+          "title": {
+            "en": "Play next"
+          }
+        },
+        {
+          "id": "end",
+          "title": {
+            "en": "Add to queue"
+          }
+        }
+      ]
+    },
+    "tidal_mix": {
+      "type": "enum",
+      "title": {
+        "en": "Mixes (old)"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": null,
       "icon": "/assets/capability_mix.svg",
       "values": [
         {
@@ -788,14 +942,32 @@
         }
       ]
     },
-    "tidal_playlist": {
+    "tidal_play": {
       "type": "enum",
       "title": {
-        "en": "Playlists"
+        "en": "Play (old)"
       },
       "getable": true,
       "setable": true,
-      "uiComponent": "picker",
+      "uiComponent": null,
+      "icon": "/assets/capability_play.svg",
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Choose a playlist or mix"
+          }
+        }
+      ]
+    },
+    "tidal_playlist": {
+      "type": "enum",
+      "title": {
+        "en": "Playlists (old)"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": null,
       "icon": "/assets/capability_playlist.svg",
       "values": [
         {
@@ -809,11 +981,11 @@
     "tidal_queue": {
       "type": "enum",
       "title": {
-        "en": "Up next"
+        "en": "Up next (old)"
       },
       "getable": true,
       "setable": true,
-      "uiComponent": "picker",
+      "uiComponent": null,
       "icon": "/assets/capability_playlist.svg",
       "values": [
         {

@@ -1,0 +1,11 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Album (old)"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": null,
+  "icon": "/assets/capability_album.svg",
+  "insights": false
+}

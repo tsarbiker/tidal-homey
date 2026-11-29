@@ -9,12 +9,16 @@
     .tl-dot.on { background: #2ecc71; }
     .tl-error { color: var(--homey-color-danger, #d33); margin-top: 10px; min-height: 1.2em; }
     .tl-muted { color: var(--homey-text-color-light, #888); }
+    .tl-attr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--homey-text-color-light, #888); margin-top: 10px; }
+    .tl-attr img { height: 10px; margin-right: 4px; }
+    .tl-attr b { letter-spacing: .15em; color: var(--homey-text-color, #000); margin-right: 6px; }
   </style>
 </head>
 <body>
   <header class="homey-header">
     <h1 class="homey-title">TIDAL account</h1>
     <p class="homey-subtitle">Log in so Homey can show your playlists, favorites and mixes, and search TIDAL. Music plays on your HEOS speakers with the TIDAL account signed in there.</p>
+    <p class="tl-attr"><img src="tidal-diamond.svg" alt=""><b>TIDAL</b> content is provided by TIDAL. Player for TIDAL is an unofficial app and is not affiliated with or endorsed by TIDAL.</p>
   </header>
 
   <div class="tl-status"><span class="tl-dot" id="dot"></span><span id="status">Checking…</span></div>
