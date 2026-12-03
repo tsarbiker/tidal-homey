@@ -49,12 +49,6 @@ class PlayerDevice extends Homey.Device {
       throw new Error(this.homey.__('player.no_seek'));
     });
 
-    try {
-      this._art = await this.homey.images.createImage();
-      await this.setAlbumArtImage(this._art);
-    } catch (err) {
-      this.error('Album art setup failed:', err);
-    }
 
     this._onSpeakerChange = (speaker) => {
       this._updatePicker();
@@ -439,10 +433,30 @@ class PlayerDevice extends Homey.Device {
     }
     this._pushWidget();
     const url = payload.image_url || null;
-    if (url !== this._artUrl && this._art && url && !PRIVATE_URL.test(url)) {
-      this._artUrl = url;
-      this._art.setUrl(url.replace(/^http:/, 'https:'));
-      this._art.update().catch((err) => this.log('Album art update failed:', err.message));
+    if (url && url !== this._artUrl && !PRIVATE_URL.test(url)) this._setAlbumArt(url).catch(this.error);
+  }
+
+  /**
+   * Show new album art. The Homey app caches an image by its id, so changing the URL of one image
+   * can leave the old picture on screen when the device view is opened again. Every new cover
+   * therefore gets its own image, and the previous one is unregistered.
+   */
+  async _setAlbumArt(url) {
+    this._artUrl = url;
+    const previous = this._art;
+    try {
+      const art = await this.homey.images.createImage();
+      art.setUrl(url.replace(/^http:/, 'https:'));
+      if (this._artUrl !== url) { // a newer cover arrived meanwhile
+        await art.unregister().catch(() => {});
+        return;
+      }
+      await this.setAlbumArtImage(art);
+      this._art = art;
+      if (previous) await previous.unregister().catch(() => {});
+    } catch (err) {
+      if (this._artUrl === url) this._artUrl = null; // try again on the next update
+      this.log('Album art update failed:', err.message);
     }
   }
 
@@ -452,12 +466,14 @@ class PlayerDevice extends Homey.Device {
   }
 
   async onUninit() {
+    this._art?.unregister().catch(() => {});
     this.library.removeListener('change', this._onLibraryChange);
     this.speakers.removeListener('change', this._onSpeakerChange);
     this.heos?.close();
   }
 
   async onDeleted() {
+    this._art?.unregister().catch(() => {});
     this.library.removeListener('change', this._onLibraryChange);
     this.speakers.removeListener('change', this._onSpeakerChange);
     this.heos?.close();

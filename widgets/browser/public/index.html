@@ -743,6 +743,8 @@ function onHomeyReady(Homey) {
   });
   setInterval(tickProgress, 1000);
   setInterval(refreshPlayer, 30000);
+  // Live updates are missed while the Homey app is in the background; catch up when it returns.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPlayer(); });
 }
 </script>
 </body>
