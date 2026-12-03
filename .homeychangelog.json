@@ -4,5 +4,8 @@
   },
   "1.0.1": {
     "en": "Changed the installation process."
+  },
+  "1.0.2": {
+    "en": "The album cover now updates reliably when you come back to the player."
   }
 }
